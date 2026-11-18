@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Configuración local de Firebase (codelab)
+lib/firebase_options.dart
+lib/screens/.codex/firebase_options.dart
+**/google-services.json
+**/GoogleService-Info.plist
