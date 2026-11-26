@@ -25,5 +25,10 @@
     "GRADLE_USER_HOME": "/home/cabster/Documents/Codex/2026-10-04/ada-1-instalaci-n-del-entorno/work/gradle",
     "FLUTTER_SUPPRESS_ANALYTICS": "true",
     "PATH": "/home/cabster/Documents/Codex/2026-10-04/ada-1-instalaci-n-del-entorno/work/flutter/bin:/home/cabster/Documents/Codex/2026-10-04/ada-1-instalaci-n-del-entorno/work/android-sdk/platform-tools:/home/cabster/Documents/Codex/2026-10-04/ada-1-instalaci-n-del-entorno/work/android-sdk/emulator:/home/cabster/Documents/Codex/2026-10-04/ada-1-instalaci-n-del-entorno/work/jdk17/bin:${env:PATH}"
-  }
+  },
+  "files.exclude": {
+    "**/.codex": true
+  },
+  "dart.flutterRememberSelectedDevice": false,
+  "dart.flutterSelectDeviceWhenConnected": true
 }

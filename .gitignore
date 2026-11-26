@@ -49,6 +49,15 @@ app.*.map.json
 
 # Configuración local de Firebase (codelab)
 lib/firebase_options.dart
-lib/screens/.codex/firebase_options.dart
+**/.codex/
 **/google-services.json
 **/GoogleService-Info.plist
+ios/Flutter/GoogleSignIn.local.xcconfig
+
+# Perfiles locales y configuraciones privadas de pruebas
+**/application-dev.properties
+**/*service-account*.json
+.env
+*.private.json
+
+/android/.kotlin/
