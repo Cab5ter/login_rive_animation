@@ -8,7 +8,9 @@
       "cwd": "${workspaceFolder}",
       "program": "${workspaceFolder}/lib/main.dart",
       "flutterMode": "debug",
-      "emulatorId": "Contador_Leonardo"
+      "emulatorId": "Contador_Leonardo",
+      "preLaunchTask": "Android: esperar arranque completo",
+      "internalConsoleOptions": "openOnSessionStart"
     }
   ]
 }

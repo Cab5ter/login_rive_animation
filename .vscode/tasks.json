@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Android: esperar arranque completo",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/tool/prepare_android.py",
+        "Contador_Leonardo"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    }
+  ]
+}
