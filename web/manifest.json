@@ -1,11 +1,11 @@
 {
-    "name": "login_rive_animation",
-    "short_name": "login_rive_animation",
+    "name": "CodeMx",
+    "short_name": "CodeMx",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0b1120",
+    "theme_color": "#10b981",
+    "description": "Aprende programación en español con CodeMx.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
