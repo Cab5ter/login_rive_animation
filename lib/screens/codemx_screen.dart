@@ -5,7 +5,10 @@ import '../services/auth_service.dart';
 import '../services/codemx_service.dart';
 import '../widgets/remote_content.dart';
 import '../widgets/reto_card.dart';
+import '../widgets/study_path.dart';
+import 'code_scanner_screen.dart';
 import 'login_screen.dart';
+import 'python_tutor_screen.dart';
 import 'reto_editor_screen.dart';
 import 'reto_screen.dart';
 import 'course_screens.dart';
@@ -66,6 +69,23 @@ class _CodeMxScreenState extends State<CodeMxScreen> {
     if (mounted) setState(() => _revision++);
   }
 
+  void _openTutor([String? code]) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PythonTutorScreen(api: widget.api, codigoInicial: code),
+      ),
+    );
+  }
+
+  Future<void> _openScanner() async {
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => const CodeScannerScreen(action: 'Revisar con el tutor'),
+      ),
+    );
+    if (mounted && code != null) _openTutor(code);
+  }
+
   Future<void> _edit([Reto? reto]) async {
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
     final saved = await Navigator.of(context).push<bool>(
@@ -122,6 +142,17 @@ class _CodeMxScreenState extends State<CodeMxScreen> {
     appBar: AppBar(
       title: const Text('CodeMx'),
       actions: [
+        TextButton.icon(
+          onPressed: _loggingOut ? null : _openTutor,
+          icon: const Icon(Icons.chat_bubble_outline, size: 18),
+          label: const Text('Tutor'),
+        ),
+        if (CodeScannerScreen.supported)
+          IconButton(
+            tooltip: 'Escanear código',
+            onPressed: _loggingOut ? null : _openScanner,
+            icon: const Icon(Icons.document_scanner_outlined),
+          ),
         IconButton(
           tooltip: 'Configuración',
           onPressed: _loggingOut
@@ -300,44 +331,77 @@ class _CodeMxScreenState extends State<CodeMxScreen> {
       .replaceAll('ú', 'u')
       .replaceAll('ü', 'u');
 
-  Widget _courses(List<Map<String, dynamic>> cursos) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        'Tu ruta de aprendizaje',
-        style: Theme.of(context).textTheme.headlineMedium,
-      ),
-      const SizedBox(height: 10),
-      const Text('Estudia la teoría y ponla en práctica con ejercicios.'),
-      const SizedBox(height: 20),
-      if (cursos.isEmpty) const Text('Aún no hay cursos disponibles.'),
-      for (final c in cursos)
-        Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: ListTile(
-            contentPadding: const EdgeInsets.all(16),
-            title: Text('${c['titulo']}'),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${c['descripcion']}'),
-                const SizedBox(height: 10),
-                LinearProgressIndicator(
-                  value: ((c['progreso'] as num?)?.toDouble() ?? 0) / 100,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${c['leccionesCompletadas']}/${c['totalLecciones']} lecciones · ${c['progreso']} %',
-                ),
-              ],
+  Widget _courses(List<Map<String, dynamic>> cursos) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final next = cursos.indexWhere((course) {
+      final total = course['totalLecciones'] as int;
+      return total > 0 && (course['leccionesCompletadas'] as int) < total;
+    });
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Tu ruta de Python', style: theme.textTheme.headlineMedium),
+            const SizedBox(height: 8),
+            const Text(
+              'Avanza por las lecciones y practica con retos de CodeMx.',
             ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () =>
-                _open(ModuleScreen(api: widget.api, moduleId: c['id'] as int)),
-          ),
+            const SizedBox(height: 20),
+            if (cursos.isEmpty) const Text('Aún no hay cursos disponibles.'),
+            for (var index = 0; index < cursos.length; index++)
+              Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                color: index == next ? colors.primaryContainer : null,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  leading: Icon(
+                    cursos[index]['progreso'] == 100
+                        ? Icons.check_circle_rounded
+                        : Icons.route_rounded,
+                    color: index == next
+                        ? colors.onPrimaryContainer
+                        : colors.primary,
+                  ),
+                  title: Text('${cursos[index]['titulo']}'),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${cursos[index]['descripcion']}'),
+                      const SizedBox(height: 10),
+                      StudyProgress(
+                        completed: cursos[index]['leccionesCompletadas'] as int,
+                        total: cursos[index]['totalLecciones'] as int,
+                      ),
+                      if (index == next)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text(
+                            'Continuar ruta',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                    ],
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _open(
+                    ModuleScreen(
+                      api: widget.api,
+                      moduleId: cursos[index]['id'] as int,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-    ],
-  );
+      ),
+    );
+  }
 
   Widget _ranking(List<Map<String, dynamic>> ranking) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

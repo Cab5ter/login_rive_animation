@@ -107,3 +107,24 @@ recibido y prepara las evidencias en móvil. La guía del Hito 1 pide tres commi
 en tres días diferentes.
 
 La documentación detallada está en `../../../CodeMX-/docs/HITO-1-MOVIL.md`.
+
+## Puntos extra del Hito 2
+
+- **Tutor de Python.** Abre **Tutor** desde CodeMx y toca **Dame un problema**.
+  Comparte tu intento y pide una explicación o pista. Si abres **Consultar al
+  tutor** desde un reto, se incluye el enunciado público y puedes adjuntar tu
+  código. Spring Boot llama a [Gemini](https://aistudio.google.com/docs/api-key).
+  Configura `CODEMX_GEMINI_API_KEY` en el entorno de Spring Boot y reinícialo.
+  El modelo se puede cambiar con `CODEMX_GEMINI_MODELO`. La clave se guarda en
+  el servidor y la conversación activa envía los últimos cinco turnos al modelo.
+- **Escáner de código.** Usa la cámara o elige una foto de la galería. ML Kit
+  reconoce el texto en el teléfono y el editor estima la sangría a partir de la
+  posición de las líneas. Revisa la transcripción antes de insertarla en el
+  editor de un reto o adjuntarla al tutor. La foto se queda en el dispositivo.
+- **Ruta de Python.** En **Cursos**, el módulo pendiente y su siguiente lección
+  aparecen destacados. El progreso pertenece a tu cuenta de CodeMx. La
+  celebración con Lottie aparece al completar una lección de teoría o cuando
+  el evaluador acepta tu código.
+
+En iOS, añade `LatinOCRResources.bundle` a la fase **Copy Bundle Resources**
+de **Runner** siguiendo la [configuración de Swift Package Manager de ML Kit](https://pub.dev/packages/google_mlkit_text_recognition#swift-package-manager-setup).

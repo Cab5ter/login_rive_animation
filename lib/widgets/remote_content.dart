@@ -3,9 +3,15 @@ import 'package:flutter/material.dart';
 import '../services/codemx_service.dart';
 
 class RemoteContent<T> extends StatefulWidget {
-  const RemoteContent({super.key, required this.load, required this.builder});
+  const RemoteContent({
+    super.key,
+    required this.load,
+    required this.builder,
+    this.scrollKey,
+  });
   final Future<T> Function() load;
   final Widget Function(T) builder;
+  final PageStorageKey<String>? scrollKey;
   @override
   State<RemoteContent<T>> createState() => _RemoteContentState<T>();
 }
@@ -66,6 +72,7 @@ class _RemoteContentState<T> extends State<RemoteContent<T>> {
       return RefreshIndicator(
         onRefresh: _refresh,
         child: SingleChildScrollView(
+          key: widget.scrollKey,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(20),
           child: widget.builder(snapshot.data as T),

@@ -81,6 +81,7 @@ class CodeMxService {
     String method = 'GET',
     Object? body,
     bool authenticated = true,
+    Duration timeout = const Duration(seconds: 20),
   }) async {
     if (authenticated && _session == null) {
       throw const CodeMxException(
@@ -100,7 +101,7 @@ class CodeMxService {
       final response = await _client
           .send(request)
           .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 20));
+          .timeout(timeout);
       if (response.statusCode == 401) {
         clearSession();
         if (authenticated) onSessionExpired?.call();
@@ -111,6 +112,9 @@ class CodeMxService {
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final status = response.statusCode;
+        if (path == '/api/tutor') {
+          throw CodeMxException(_tutorError(response), statusCode: status);
+        }
         final message = switch (status) {
           400 => 'Revisa los datos del reto e inténtalo de nuevo.',
           403 => 'Tu cuenta no tiene permiso para modificar este reto.',
@@ -135,6 +139,43 @@ class CodeMxService {
     } on FormatException {
       throw const CodeMxException('CodeMx devolvió datos inválidos.');
     }
+  }
+
+  static String _tutorError(http.Response response) {
+    try {
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      if (body is Map && body['error'] is String) {
+        return body['error'] as String;
+      }
+    } on FormatException {
+      // El proxy puede devolver una página HTML si la conexión falla.
+    }
+    return 'No se pudo contactar al tutor. Inténtalo de nuevo.';
+  }
+
+  Future<String> consultarTutor({
+    int? retoId,
+    required String mensaje,
+    required List<({String pregunta, String respuesta})> historial,
+  }) async {
+    final data = await _request(
+      '/api/tutor',
+      method: 'POST',
+      timeout: const Duration(seconds: 28),
+      body: {
+        'retoId': ?retoId,
+        'mensaje': mensaje,
+        'historial': [
+          for (final turno in historial)
+            {'pregunta': turno.pregunta, 'respuesta': turno.respuesta},
+        ],
+      },
+    );
+    if (data is Map && data['respuesta'] is String) {
+      final texto = data['respuesta'] as String;
+      if (texto.trim().isNotEmpty) return texto;
+    }
+    throw const CodeMxException('El tutor no devolvió una respuesta.');
   }
 
   Future<List<Reto>> fetchRetos() async {

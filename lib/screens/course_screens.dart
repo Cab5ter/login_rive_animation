@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../services/codemx_service.dart';
+import '../widgets/completion_celebration.dart';
 import '../widgets/remote_content.dart';
+import '../widgets/study_path.dart';
 import 'reto_screen.dart';
 
 class ModuleScreen extends StatefulWidget {
@@ -14,52 +16,72 @@ class ModuleScreen extends StatefulWidget {
 
 class _ModuleScreenState extends State<ModuleScreen> {
   int _revision = 0;
+  Future<void> _openLesson(int id) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LessonScreen(api: widget.api, lessonId: id),
+      ),
+    );
+    if (mounted) setState(() => _revision++);
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Módulo')),
+    appBar: AppBar(title: const Text('Ruta de Python')),
     body: RemoteContent<Map<String, dynamic>>(
       key: ValueKey(_revision),
+      scrollKey: PageStorageKey('modulo-${widget.moduleId}'),
       load: () => widget.api.fetchModulo(widget.moduleId),
-      builder: (module) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            '${module['titulo']}',
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: 12),
-          Text('${module['descripcion']}'),
-          const SizedBox(height: 12),
-          Text('${module['progreso']} % completado'),
-          const SizedBox(height: 24),
-          for (final l in module['lecciones'] as List)
-            Card(
-              child: ListTile(
-                leading: Icon(
-                  l['completada'] == true
-                      ? Icons.check_circle
-                      : l['tipo'] == 'TEORIA'
-                      ? Icons.menu_book
-                      : Icons.code,
-                ),
-                title: Text('${l['titulo']}'),
-                subtitle: Text(l['tipo'] == 'TEORIA' ? 'Teoría' : 'Ejercicio'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => LessonScreen(
-                        api: widget.api,
-                        lessonId: l['id'] as int,
-                      ),
+      builder: (module) {
+        final theme = Theme.of(context);
+        final colors = theme.colorScheme;
+        final lessons = List<Map<String, dynamic>>.from(
+          module['lecciones'] as List,
+        );
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        colors.primaryContainer,
+                        colors.surfaceContainerHigh,
+                      ],
                     ),
-                  );
-                  if (mounted) setState(() => _revision++);
-                },
-              ),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${module['titulo']}',
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: 6),
+                      Text('${module['descripcion']}'),
+                      const SizedBox(height: 16),
+                      StudyProgress(
+                        completed: module['leccionesCompletadas'] as int,
+                        total: module['totalLecciones'] as int,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (lessons.isEmpty)
+                  const Text('Aún no hay lecciones en este módulo.')
+                else
+                  StudyPath(lessons: lessons, onOpen: _openLesson),
+              ],
             ),
-        ],
-      ),
+          ),
+        );
+      },
     ),
   );
 }
@@ -73,6 +95,7 @@ class LessonScreen extends StatefulWidget {
 }
 
 class _LessonScreenState extends State<LessonScreen> {
+  int _revision = 0;
   bool _busy = false;
   String? _error;
   Future<void> _complete() async {
@@ -83,6 +106,13 @@ class _LessonScreenState extends State<LessonScreen> {
     });
     try {
       await widget.api.completarLeccion(widget.lessonId);
+      if (!mounted) return;
+      await celebrateCompletion(
+        context,
+        title: '¡Lección completada!',
+        message: 'Tu progreso quedó guardado.',
+        action: 'Volver a la ruta',
+      );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
@@ -97,10 +127,26 @@ class _LessonScreenState extends State<LessonScreen> {
     }
   }
 
+  Future<void> _resolve(int retoId) async {
+    final volver = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) =>
+            RetoScreen(api: widget.api, retoId: retoId, desdeRuta: true),
+      ),
+    );
+    if (!mounted) return;
+    if (volver == true) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _revision++);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Lección')),
     body: RemoteContent<Map<String, dynamic>>(
+      key: ValueKey(_revision),
       load: () => widget.api.fetchLeccion(widget.lessonId),
       builder: (lesson) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,15 +170,12 @@ class _LessonScreenState extends State<LessonScreen> {
           const SizedBox(height: 24),
           if (lesson['tipo'] == 'EJERCICIO' && lesson['retoId'] != null)
             FilledButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => RetoScreen(
-                    api: widget.api,
-                    retoId: lesson['retoId'] as int,
-                  ),
-                ),
+              onPressed: () => _resolve(lesson['retoId'] as int),
+              child: Text(
+                lesson['completada'] == true
+                    ? 'Volver a practicar'
+                    : 'Resolver ejercicio',
               ),
-              child: const Text('Resolver ejercicio'),
             )
           else if (lesson['completada'] == true)
             const Text('Ya completaste esta lección.')
