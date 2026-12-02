@@ -63,6 +63,27 @@ class AuthService {
     }
   }
 
+  Future<String?> signInWithGitHub() async {
+    final auth = _auth;
+    final provider = GithubAuthProvider()..addScope('user:email');
+    try {
+      final result = kIsWeb
+          ? await auth.signInWithPopup(provider)
+          : await auth.signInWithProvider(provider);
+      if (result.user?.email?.trim().isNotEmpty != true) {
+        throw FirebaseAuthException(code: 'github-email-required');
+      }
+      return await _idToken(result);
+    } on FirebaseAuthException catch (error) {
+      if (error.code == 'popup-closed-by-user' ||
+          error.code == 'web-context-canceled' ||
+          error.code == 'web-context-cancelled') {
+        return null;
+      }
+      rethrow;
+    }
+  }
+
   Future<String> _idToken(UserCredential result) async {
     final token = await result.user?.getIdToken(true);
     if (token == null || token.isEmpty) {

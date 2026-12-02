@@ -11,7 +11,7 @@ login con error global, registro institucional, recuperación de contraseña y
 cierre de sesión. La interfaz usa la temática educativa de CodeMx. Hay 13 retos
 sembrados en su backend. En el Hito 2, la dificultad y los puntos acompañan las
 portadas del catálogo. La app incorpora CRUD, búsqueda, filtro por dificultad,
-perfil de Firebase e inicio de sesión con Google. Consulta
+perfil de Firebase e inicio de sesión con Google y GitHub. Consulta
 [la guía del Hito 2](https://proyecto-integrador-font-mobile-26-3.netlify.app/#hito-2)
 y el paso a paso de Firebase, Supabase y la entrega en
 `../../../CodeMX-/docs/HITO-2-MOVIL.md`.
@@ -24,6 +24,8 @@ local `lib/firebase_options.dart`, que se ignora en Git, o copia
 de la app Firebase registrada para Android/iOS/Web. Puedes usar los parámetros
 `--dart-define=FIREBASE_API_KEY=...`, `FIREBASE_APP_ID`,
 `FIREBASE_MESSAGING_SENDER_ID` y `FIREBASE_PROJECT_ID` si conservas el ejemplo.
+Para Web, el ejemplo usa `<proyecto>.firebaseapp.com` como dominio de
+autenticación. Puedes definir `FIREBASE_AUTH_DOMAIN` si usas un dominio diferente.
 
 No guardes cuentas de servicio ni contraseñas en el código. La configuración
 existente local se conserva. En el backend configura el mismo proyecto con
@@ -36,6 +38,33 @@ contraseñas existentes y usa un único mensaje de error.
 
 Recuperación envía una solicitud real a Firebase. Comprueba el buzón, incluida la
 carpeta de spam; la app no puede confirmar que el correo se recibió.
+
+### Activar el inicio de sesión con GitHub
+
+1. Registra una [OAuth App en GitHub](https://github.com/settings/applications/new).
+   Usa **CodeMx** como nombre y
+   `https://proyecto-integrador-font-mobile-26-3.netlify.app/` como **Homepage URL**.
+   Para **Authorization callback URL**, pega
+   `https://flutter-spring-test.firebaseapp.com/__/auth/handler`, la URL que muestra
+   Firebase. Pulsa **Register application**.
+2. Copia el **Client ID** y pulsa **Generate a new client secret** en GitHub.
+3. En [Firebase Authentication](https://console.firebase.google.com/project/flutter-spring-test/authentication/providers),
+   abre **Método de acceso → GitHub**, habilítalo, pega ambos valores y pulsa
+   **Guardar**. Guarda el secreto solo en Firebase.
+4. Abre CodeMx con el backend activo y toca **Continuar con GitHub**. GitHub
+   solicitará acceso de lectura a tu correo, necesario para la cuenta de CodeMx.
+
+Si pruebas en Android, verifica que Firebase tenga la huella SHA-1 del APK que
+ejecutas. Puedes obtenerla con `cd android && ./gradlew :app:signingReport`.
+Para Web, agrega el dominio donde abres CodeMx en **Authentication →
+Configuración → Dominios autorizados** si aún no aparece. Para una prueba local
+usa `localhost`.
+
+Para iOS, usa las opciones de la app iOS registrada en Firebase y añade su
+`GoogleService-Info.plist` al target **Runner**. En el archivo local
+`ios/Flutter/GoogleSignIn.local.xcconfig`, define
+`FIREBASE_IOS_ENCODED_APP_ID` con el **Encoded App ID** de esa app iOS que
+muestra Firebase en **Configuración del proyecto → General**.
 
 ## Iniciar CodeMx y Flutter
 

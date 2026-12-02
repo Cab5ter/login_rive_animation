@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:rive/rive.dart';
 
@@ -84,7 +85,10 @@ class _LoginScreenState extends State<LoginScreen> {
     _isHandsUp?.change(false);
   }
 
-  Future<void> _authenticate(Future<String?> Function() getToken) async {
+  Future<void> _authenticate(
+    Future<String?> Function() getToken, {
+    String Function(Object)? errorMessage,
+  }) async {
     if (_busy) return;
     _finishInput();
     setState(() {
@@ -110,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       );
-    } catch (_) {
+    } catch (error) {
       widget.codeMxService.clearSession();
       try {
         await widget.authService.signOut();
@@ -118,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
         /* El acceso sigue bloqueado. */
       }
       if (!mounted) return;
-      setState(() => _error = invalidCredentials);
+      setState(() => _error = errorMessage?.call(error) ?? invalidCredentials);
       _trigFail?.fire();
     } finally {
       if (mounted) {
@@ -128,6 +132,19 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
     }
+  }
+
+  static String _gitHubErrorMessage(Object error) {
+    return switch (error) {
+      FirebaseAuthException(code: 'account-exists-with-different-credential') =>
+        'Ya existe una cuenta con ese correo. Entra con tu método habitual.',
+      FirebaseAuthException(code: 'github-email-required') => 'CodeMx necesita tu correo. Verifica tu correo principal en GitHub y autoriza el acceso.',
+      FirebaseAuthException(code: 'operation-not-allowed') =>
+        'El inicio de sesión con GitHub aún no está habilitado.',
+      FirebaseAuthException(code: 'popup-blocked') =>
+        'Permite las ventanas emergentes y vuelve a intentar con GitHub.',
+      _ => 'No se pudo iniciar sesión con GitHub. Inténtalo de nuevo.',
+    };
   }
 
   Future<void> _signUp() async {
@@ -322,6 +339,17 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                     icon: const Icon(Icons.account_circle_outlined),
                     label: const Text('Continuar con Google'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => _authenticate(
+                            widget.authService.signInWithGitHub,
+                            errorMessage: _gitHubErrorMessage,
+                          ),
+                    icon: const Icon(Icons.code),
+                    label: const Text('Continuar con GitHub'),
                   ),
                   TextButton(
                     onPressed: _busy ? null : _signUp,

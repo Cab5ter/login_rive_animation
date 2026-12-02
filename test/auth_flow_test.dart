@@ -18,6 +18,7 @@ import 'codemx_service_test.dart' show sessionJson;
 class FakeAuth extends AuthService {
   final result = Completer<String>();
   final googleResult = Completer<String?>();
+  final githubResult = Completer<String?>();
   int calls = 0;
   int signOutCalls = 0;
   int registrationCalls = 0;
@@ -34,6 +35,9 @@ class FakeAuth extends AuthService {
 
   @override
   Future<String?> signInWithGoogle() => googleResult.future;
+
+  @override
+  Future<String?> signInWithGitHub() => githubResult.future;
 
   @override
   Future<void> signOut() async {
@@ -59,11 +63,15 @@ class FakeAuth extends AuthService {
 
 CodeMxService createApi({
   Completer<http.Response>? exchange,
+  String? expectedFirebaseToken,
   int catalogStatus = 200,
 }) {
   final api = CodeMxService(
     client: MockClient((request) async {
       if (request.url.path == '/auth/firebase') {
+        if (expectedFirebaseToken != null) {
+          expect(jsonDecode(request.body), {'idToken': expectedFirebaseToken});
+        }
         return exchange?.future ??
             Future.value(http.Response(sessionJson, 200));
       }
@@ -128,6 +136,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CodeMxScreen), findsOneWidget);
     expect(find.text('Suma'), findsOneWidget);
+  });
+
+  testWidgets('GitHub intercambia el token de Firebase y abre el catálogo', (
+    tester,
+  ) async {
+    final auth = FakeAuth();
+    const token = 'firebase-github-token';
+    final api = createApi(expectedFirebaseToken: token);
+    await loginApp(tester, auth, api);
+    final github = find.widgetWithText(OutlinedButton, 'Continuar con GitHub');
+    await tester.ensureVisible(github);
+    await tester.tap(github);
+    await tester.pump();
+    expect(tester.widget<OutlinedButton>(github).onPressed, isNull);
+
+    auth.githubResult.complete(token);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1800));
+    await tester.pumpAndSettle();
+    expect(find.byType(CodeMxScreen), findsOneWidget);
+    expect(find.text('Suma'), findsOneWidget);
+  });
+
+  testWidgets('GitHub permite volver a intentar después de cancelar', (
+    tester,
+  ) async {
+    final auth = FakeAuth();
+    final api = createApi();
+    await loginApp(tester, auth, api);
+    final github = find.widgetWithText(OutlinedButton, 'Continuar con GitHub');
+    await tester.ensureVisible(github);
+    await tester.tap(github);
+    auth.githubResult.complete(null);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('login-error')), findsNothing);
+    expect(tester.widget<OutlinedButton>(github).onPressed, isNotNull);
+    expect(api.session, isNull);
   });
 
   testWidgets('El catálogo reintenta y combina texto y dificultad', (
